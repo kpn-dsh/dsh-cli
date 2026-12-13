@@ -86,6 +86,20 @@ The following table describes all environment variables.
         </td>
     </tr>
     <tr valign="top">
+        <td><code>DSH_CLI_ACCESS_TOKEN</code></td>
+        <td>
+            This environment variable specifies an access token (jwt) that will be used for the
+            single-sign-on authentication method, instead of the token obtained via 
+            <code>dsh login</code>. This is useful when the tool runs in an environment that 
+            already has the user's access token, e.g. behind an authenticating proxy.
+            The token is only used for the platform whose issuer matches the token's issuer,
+            and it is not refreshed. When this variable is set and no authentication method is
+            specified, the default authentication method will be <code>single-sign-on</code>.
+            This environment variable cannot be overridden via the 
+            <code>--environment-variable</code> command line argument.
+        </td>
+    </tr>
+    <tr valign="top">
         <td><code>DSH_CLI_AUTHENTICATION</code></td>
         <td>
             This environment variable specifies the authentication method that will be used
@@ -93,7 +107,8 @@ The following table describes all environment variables.
             <code>single-sign-on</code> (<code>sso</code>). If this variable is not provided, 
             the value from the settings file will be used, if it exists. Else, the default value 
             will be <code>single-sign-on</code> when the cli tool is run interactive 
-            (<code>stdin</code> is a terminal) and <code>robot</code> if not.
+            (<code>stdin</code> is a terminal) or when <code>DSH_CLI_ACCESS_TOKEN</code> is set,
+            and <code>robot</code> if not.
         </td>
     </tr>
     <tr valign="top">
