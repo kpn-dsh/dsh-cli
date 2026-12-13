@@ -98,22 +98,20 @@ pub(crate) async fn get_access_token(platform: DshPlatform) -> DshCliResult<Opti
 ///
 /// Returns
 /// * `Ok(Some((access_token, jwt)))` - The token was issued for `platform`.
-/// * `Ok(None)` - The token was issued for another platform.
-/// * `Err(_)` - The token could not be parsed or is expired.
+/// * `Err(_)` - The token could not be parsed, is expired or was issued for another platform.
 fn access_token_from_environment_variable(access_token: String, platform: &DshPlatform) -> DshCliResult<Option<(String, DshJwt)>> {
-  let access_token = access_token.trim().to_string();
-  let jwt = DshJwt::from_str(&access_token).map_err(|error| {
-    DshCliError::String(format!(
-      "invalid access token in environment variable '{}' ({})",
-      ENV_VAR_DSH_CLI_ACCESS_TOKEN, error
-    ))
-  })?;
+  let (access_token, jwt) = parse_environment_access_token(access_token)?;
   if !token_issued_for_platform(&jwt, platform) {
-    debug!(
-      "access token from environment variable '{}' was not issued for platform '{}'",
-      ENV_VAR_DSH_CLI_ACCESS_TOKEN, platform
+    let issued_for = match platform_from_issuer(&jwt) {
+      Some(token_platform) => format!("platform '{}' ({})", token_platform.name(), token_platform.alias()),
+      None => format!("issuer '{}'", jwt.payload.issuer.as_deref().unwrap_or_default()),
+    };
+    return err!(
+      "the access token in environment variable '{}' was issued for {}, not for platform '{}'",
+      ENV_VAR_DSH_CLI_ACCESS_TOKEN,
+      issued_for,
+      platform.name()
     );
-    return Ok(None);
   }
   if jwt.expired().is_some_and(|expired| expired) {
     return err!("access token in environment variable '{}' is expired", ENV_VAR_DSH_CLI_ACCESS_TOKEN);
@@ -122,11 +120,40 @@ fn access_token_from_environment_variable(access_token: String, platform: &DshPl
   Ok(Some((access_token, jwt)))
 }
 
+fn parse_environment_access_token(access_token: String) -> DshCliResult<(String, DshJwt)> {
+  let access_token = access_token.trim().to_string();
+  let jwt = DshJwt::from_str(&access_token).map_err(|error| {
+    DshCliError::String(format!(
+      "invalid access token in environment variable '{}' ({})",
+      ENV_VAR_DSH_CLI_ACCESS_TOKEN, error
+    ))
+  })?;
+  Ok((access_token, jwt))
+}
+
 /// A token without issuer is accepted for any platform.
 fn token_issued_for_platform(jwt: &DshJwt, platform: &DshPlatform) -> bool {
   match &jwt.payload.issuer {
     Some(issuer) => issuer.trim_end_matches('/') == platform.issuer_endpoint().trim_end_matches('/'),
     None => true,
+  }
+}
+
+/// The platform whose issuer issued the token.
+fn platform_from_issuer(jwt: &DshJwt) -> Option<DshPlatform> {
+  jwt.payload.issuer.as_ref()?;
+  DshPlatform::all().ok()?.iter().find(|platform| token_issued_for_platform(jwt, platform)).cloned()
+}
+
+/// Get the platform from the access token in environment variable `DSH_CLI_ACCESS_TOKEN`
+///
+/// Returns
+/// * `Ok(Some(platform))` - The environment variable is set and its token was issued for `platform`.
+/// * `Ok(None)` - The environment variable is not set, or the token's issuer is not a known platform.
+pub(crate) fn platform_from_environment_access_token() -> DshCliResult<Option<DshPlatform>> {
+  match environment_variable(ENV_VAR_DSH_CLI_ACCESS_TOKEN, None)? {
+    Some(access_token) => Ok(platform_from_issuer(&parse_environment_access_token(access_token)?.1)),
+    None => Ok(None),
   }
 }
 
@@ -230,6 +257,10 @@ fn print_authorizations(context: &Context, access_token_jwt: &DshJwt) {
 /// * `DshPlatform` - Platform for which the user is currently authenticated.
 /// * `DshJwt` - Permissions for this authentication.
 pub(crate) async fn get_access_tokens() -> DshCliResult<Vec<(DshPlatform, DshJwt)>> {
+  if let Some(access_token) = environment_variable(ENV_VAR_DSH_CLI_ACCESS_TOKEN, None)? {
+    let (_, jwt) = parse_environment_access_token(access_token)?;
+    return Ok(platform_from_issuer(&jwt).map(|platform| vec![(platform, jwt)]).unwrap_or_default());
+  }
   try_join_all(
     DshPlatform::all()?
       .iter()
@@ -513,9 +544,31 @@ mod tests {
   }
 
   #[test]
-  fn test_access_token_from_environment_variable_other_platform() {
+  fn test_access_token_from_environment_variable_unknown_issuer() {
     let access_token = token(r#"{"iss":"https://auth.example.com/auth/realms/other","exp":9999999999}"#);
-    assert!(access_token_from_environment_variable(access_token, &platform()).unwrap().is_none());
+    let error = access_token_from_environment_variable(access_token, &platform()).unwrap_err().to_string();
+    assert!(error.contains("issuer 'https://auth.example.com/auth/realms/other'"), "{}", error);
+  }
+
+  #[test]
+  fn test_access_token_from_environment_variable_other_platform() {
+    let other_platform = DshPlatform::try_from("dev-aws-lz-dsh").unwrap();
+    let access_token = token(&issuer_payload(&other_platform, i64::MAX / 2));
+    let error = access_token_from_environment_variable(access_token, &platform()).unwrap_err().to_string();
+    assert!(
+      error.contains("issued for platform 'dev-aws-lz-dsh' (devlz), not for platform 'np-aws-lz-dsh'"),
+      "{}",
+      error
+    );
+  }
+
+  #[test]
+  fn test_platform_from_issuer() {
+    let platform = platform();
+    let jwt = DshJwt::from_str(&token(&issuer_payload(&platform, i64::MAX / 2))).unwrap();
+    assert_eq!(platform_from_issuer(&jwt), Some(platform));
+    let jwt = DshJwt::from_str(&token(r#"{"exp":9999999999}"#)).unwrap();
+    assert_eq!(platform_from_issuer(&jwt), None);
   }
 
   #[test]

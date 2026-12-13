@@ -92,9 +92,10 @@ The following table describes all environment variables.
             single-sign-on authentication method, instead of the token obtained via 
             <code>dsh login</code>. This is useful when the tool runs in an environment that 
             already has the user's access token, e.g. behind an authenticating proxy.
-            The token is only used for the platform whose issuer matches the token's issuer,
-            and it is not refreshed. When this variable is set and no authentication method is
-            specified, the default authentication method will be <code>single-sign-on</code>.
+            The token is only valid for the platform whose issuer matches the token's issuer,
+            and it is not refreshed. When no target platform is specified, that platform is used.
+            When this variable is set and no authentication method is specified, the default 
+            authentication method will be <code>single-sign-on</code>.
             This environment variable cannot be overridden via the 
             <code>--environment-variable</code> command line argument.
         </td>
@@ -413,6 +414,8 @@ The following table describes all environment variables.
                     Production platform for non KPN tenants.
                 </li>
             </ul>
+            The platform's realm (e.g. <code>dev-lz-dsh</code>, the value of the 
+            <code>DSH_ENVIRONMENT</code> variable on DSH) is also accepted.
             This environment variable can be overridden via the 
             <code>--platform</code> (or <code>-p</code>) command line argument.
         </td>

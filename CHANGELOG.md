@@ -7,7 +7,10 @@ All notable changes to the `dsh` tool project will be documented in this file.
 ### Added
 
 * Environment variable `DSH_CLI_ACCESS_TOKEN` to provide an access token for single-sign-on,
-  e.g. when running behind an authenticating proxy.
+  e.g. when running behind an authenticating proxy. Without a target platform, the platform
+  that issued the token is used.
+* `DSH_CLI_PLATFORM` and the `default-platform` setting also accept the platform's realm
+  (e.g. the value of `DSH_ENVIRONMENT` on DSH).
 
 ## [0.10.2] - 2026-10-27
 
