@@ -107,7 +107,7 @@ fn access_token_from_environment_variable(access_token: String, platform: &DshPl
       None => format!("issuer '{}'", jwt.payload.issuer.as_deref().unwrap_or_default()),
     };
     return err!(
-      "the access token in environment variable '{}' was issued for {}, not for platform '{}'",
+      "the access token in environment variable '{}' was issued for platform {}, not for platform '{}'",
       ENV_VAR_DSH_CLI_ACCESS_TOKEN,
       issued_for,
       platform.name()
