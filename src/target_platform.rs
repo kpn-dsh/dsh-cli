@@ -1,3 +1,4 @@
+use crate::authentication::platform_from_environment_access_token;
 use crate::environment_variables::{environment_variable, ENV_VAR_DSH_CLI_PLATFORM};
 use crate::error::DshCliError;
 use crate::global_options::PLATFORM_OPTION;
@@ -47,6 +48,7 @@ pub(crate) fn get_target_platform_from_all_sources(matches: &ArgMatches, setting
 /// 1. Command line option `--platform` or `-p`.
 /// 1. Environment variable `DSH_CLI_PLATFORM`.
 /// 1. Parameter `default-platform` from settings file.
+/// 1. The platform that issued the access token in environment variable `DSH_CLI_ACCESS_TOKEN`.
 /// 1. If stdin is a terminal, ask the user to enter the value.
 /// 1. Else return with an error.
 ///
@@ -64,9 +66,20 @@ pub(crate) fn get_target_platform(matches: &ArgMatches, settings: &Settings) -> 
     Ok(target_platform)
   } else if let Some(target_platform) = get_target_platform_from_settings(settings)? {
     Ok(target_platform)
+  } else if let Some(target_platform) = platform_from_environment_access_token()? {
+    debug!("target platform '{}' (from the access token's issuer)", target_platform);
+    Ok(target_platform)
   } else {
     get_target_platform_from_user()
   }
+}
+
+/// Parses a platform name or alias, or else a platform realm (e.g. the value of the
+/// `DSH_ENVIRONMENT` variable that DSH provides to services).
+fn parse_platform(name: &str) -> DshCliResult<DshPlatform> {
+  DshPlatform::from_str(name)
+    .or_else(|error| DshPlatform::from_realm(name).map_err(|_| error))
+    .map_err(DshCliError::from)
 }
 
 /// # Get target platform from argument, option or prompt
@@ -189,13 +202,11 @@ fn get_target_platform_from_command_line_option(matches: &ArgMatches) -> DshCliR
 /// * `Err<DshCliError>` - When an invalid platform name was specified.
 fn get_target_platform_from_environment_variable(matches: &ArgMatches) -> DshCliResult<Option<DshPlatform>> {
   match environment_variable(ENV_VAR_DSH_CLI_PLATFORM, Some(matches))? {
-    Some(target_platform_name) => match DshPlatform::from_str(&target_platform_name) {
-      Ok(target_platform) => {
-        debug!("target platform '{}' (from environment variable '{}')", target_platform, ENV_VAR_DSH_CLI_PLATFORM);
-        Ok(Some(target_platform))
-      }
-      Err(error) => Err(DshCliError::from(error)),
-    },
+    Some(target_platform_name) => {
+      let target_platform = parse_platform(&target_platform_name)?;
+      debug!("target platform '{}' (from environment variable '{}')", target_platform, ENV_VAR_DSH_CLI_PLATFORM);
+      Ok(Some(target_platform))
+    }
     None => Ok(None),
   }
 }
@@ -213,13 +224,11 @@ fn get_target_platform_from_environment_variable(matches: &ArgMatches) -> DshCli
 /// * `Err<DshCliError>` - When an invalid platform name was specified.
 fn get_target_platform_from_settings(settings: &Settings) -> DshCliResult<Option<DshPlatform>> {
   match settings.default_platform.clone() {
-    Some(target_platform_name) => match DshPlatform::from_str(&target_platform_name) {
-      Ok(target_platform) => {
-        debug!("target platform '{}' (from settings file)", target_platform);
-        Ok(Some(target_platform))
-      }
-      Err(error) => Err(DshCliError::from(error)),
-    },
+    Some(target_platform_name) => {
+      let target_platform = parse_platform(&target_platform_name)?;
+      debug!("target platform '{}' (from settings file)", target_platform);
+      Ok(Some(target_platform))
+    }
     None => Ok(None),
   }
 }
@@ -247,5 +256,18 @@ fn get_target_platform_from_user() -> DshCliResult<DshPlatform> {
     }
   } else {
     err!("could not get target platform from terminal, please check configuration")
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn test_parse_platform_from_name_alias_or_realm() {
+    assert_eq!(parse_platform("np-aws-lz-dsh").unwrap().name(), "np-aws-lz-dsh");
+    assert_eq!(parse_platform("nplz").unwrap().name(), "np-aws-lz-dsh");
+    assert_eq!(parse_platform("dev-lz-dsh").unwrap().name(), "np-aws-lz-dsh");
+    assert!(parse_platform("no-such-platform").is_err());
   }
 }

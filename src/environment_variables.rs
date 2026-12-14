@@ -439,6 +439,7 @@ pub(crate) fn env_var_file_argument() -> Arg {
 // Environment variable is defined in the dsh_api crate
 const ENV_VAR_DSH_API_PLATFORMS_FILE: &str = "DSH_API_PLATFORMS_FILE";
 
+pub(crate) const ENV_VAR_DSH_CLI_ACCESS_TOKEN: &str = "DSH_CLI_ACCESS_TOKEN";
 pub(crate) const ENV_VAR_DSH_CLI_AUTHENTICATION: &str = "DSH_CLI_AUTHENTICATION";
 pub(crate) const ENV_VAR_DSH_CLI_BROWSER: &str = "DSH_CLI_BROWSER";
 pub(crate) const ENV_VAR_DSH_CLI_CERTIFICATE_AUTHORITY: &str = "DSH_CLI_CERTIFICATE_AUTHORITY";
@@ -484,7 +485,7 @@ pub(crate) const ENV_VAR_NO_COLOR: &str = "NO_COLOR";
 pub(crate) const ENV_VAR_RUST_LOG: &str = "RUST_LOG";
 
 lazy_static! {
-  static ref EnvironmentVariables: [EnvironmentVariable; 44] = [
+  static ref EnvironmentVariables: [EnvironmentVariable; 45] = [
     EnvironmentVariable::new(
       ENV_VAR_DSH_API_PLATFORMS_FILE,
       "Overrides the default list of available platforms.",
@@ -497,6 +498,22 @@ lazy_static! {
        When this environment variable is set, the normal list of default platforms will not be \n\
        included. If you need these too, make sure that you also include the default platforms in \n\
        your platforms file.",
+    ),
+    EnvironmentVariable::new(
+      ENV_VAR_DSH_CLI_ACCESS_TOKEN,
+      "Specifies an access token for the single-sign-on authentication method.",
+      true,
+      false,
+      None,
+      "This environment variable specifies an access token (jwt) that will be used for the \n\
+      single-sign-on authentication method, instead of the token obtained via 'dsh login'. This is \n\
+      useful when the tool runs in an environment that already has the user's access token, e.g. \n\
+      behind an authenticating proxy. The token is only valid for the platform whose issuer \n\
+      matches the token's issuer, and it is not refreshed. When no target platform is \n\
+      specified, that platform is used. When this variable is set and no \n\
+      authentication method is specified, the default authentication method will be \n\
+      'single-sign-on'. This environment variable cannot be overridden via the \n\
+      --environment-variable command line argument.",
     ),
     EnvironmentVariable::new(
       ENV_VAR_DSH_CLI_AUTHENTICATION,
@@ -795,8 +812,9 @@ lazy_static! {
       "Target platform for which commands/capabilities will be executed. The supported \n\
        platforms are: 'np-aws-lz-dsh' / 'nplz', 'poc-aws-dsh' / 'poc', 'prod-aws-dsh' / 'prod', \n\
       'prod-aws-lz-dsh' / 'prodlz', 'prod-aws-lz-laas' / 'prodls' or 'prod-azure-dsh' / \n\
-      'prodaz'. This environment variable can be overridden via the --platform command line \n\
-      argument.",
+      'prodaz'. The platform's realm (e.g. 'dev-lz-dsh', the value of the 'DSH_ENVIRONMENT' \n\
+      variable on DSH) is also accepted. This environment variable can be overridden via the \n\
+      --platform command line argument.",
     ),
     EnvironmentVariable::new(
       ENV_VAR_DSH_CLI_QUIET,
