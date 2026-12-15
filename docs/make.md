@@ -10,7 +10,7 @@ list of all targets.
 > make
 Targets:
   build           Builds macos and linux binaries.
-  build-linux     Builds linux binaries.
+  build-linux     Builds linux binaries for selected targets.
   build-macos     Builds macos binaries.
   check           Check if project is ready to be released.
   help            Displays this help text.
@@ -30,13 +30,14 @@ Targets:
 <details>
 <summary><b>Tool chain</b></summary>
 
-* rustup target add x86_64-unknown-linux-musl
-* brew install filosottile/musl-cross/musl-cross
+The make command uses the `cross-rs` plugin for `Cargo` to build the Linux targets. To install this
+plugin, use:
 
-```toml
-[target.x86_64-unknown-linux-musl]
-linker = "x86_64-linux-musl-gcc"
+```shell
+> cargo install cross --git https://github.com/cross-rs/cross
 ```
+
+Possibly you have to grant your container runtime access to your `~/.cargo` directory.
 
 </details>
 
