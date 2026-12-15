@@ -84,21 +84,28 @@ else
 endif
 
 notarize:
-ifndef $(APPLE_NOTARY_APP_PASSWORD)
-	@echo "\033[31mprovide app specific password: password=APP_SPECIFIC_PASSWORD\033[0m"
-else
 	zip $(APPLE_BINARIES_ZIP) $(MACOS_BINARY)
 	xcrun notarytool submit $(APPLE_BINARIES_ZIP) --apple-id $(APPLE_DEVELOPER_APPLE_ID) --team-id $(APPLE_DEV_TEAM_ID) --password $(APPLE_NOTARY_APP_PASSWORD)
-endif
+
+#notarize:
+#ifndef $(APPLE_NOTARY_APP_PASSWORD)
+#	@echo "\033[31mprovide app specific password: password=APP_SPECIFIC_PASSWORD\033[0m"
+#else
+#	zip $(APPLE_BINARIES_ZIP) $(MACOS_BINARY)
+#	xcrun notarytool submit $(APPLE_BINARIES_ZIP) --apple-id $(APPLE_DEVELOPER_APPLE_ID) --team-id $(APPLE_DEV_TEAM_ID) --password $(APPLE_NOTARY_APP_PASSWORD)
+#endif
 
 notarize-poll:
-ifndef $(APPLE_NOTARY_APP_PASSWORD)
-	@echo "\033[31mprovide app specific password: password=APP_SPECIFIC_PASSWORD\033[0m"
-else ifndef $(APPLE_NOTARY_SESSION_ID)
-	@echo "\033[31mprovide Apple notarize session id: session=NOTARY_SESSION_ID\033[0m"
-else
 	xcrun notarytool log $(APPLE_NOTARY_SESSION_ID) --apple-id $(APPLE_DEVELOPER_APPLE_ID) --team-id $(APPLE_DEV_TEAM_ID)  --password $(APPLE_NOTARY_APP_PASSWORD)
-endif
+
+#notarize-poll:
+#ifndef $(APPLE_NOTARY_APP_PASSWORD)
+#	@echo "\033[31mprovide app specific password: password=APP_SPECIFIC_PASSWORD\033[0m"
+#else ifndef $(APPLE_NOTARY_SESSION_ID)
+#	@echo "\033[31mprovide Apple notarize session id: session=NOTARY_SESSION_ID\033[0m"
+#else
+#	xcrun notarytool log $(APPLE_NOTARY_SESSION_ID) --apple-id $(APPLE_DEVELOPER_APPLE_ID) --team-id $(APPLE_DEV_TEAM_ID)  --password $(APPLE_NOTARY_APP_PASSWORD)
+#endif
 
 notarize-check:
 	codesign -vvvv -R="notarized" --check-notarization $(MACOS_BINARY)
