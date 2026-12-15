@@ -139,7 +139,7 @@ const AFTER_HELP: &str = "For most commands adding an 's' as a postfix will yiel
    as using the 'list' subcommand, e.g. using 'dsh apps' will be the same \
    as using 'dsh app list'.";
 
-static VERSION: LazyLock<Version> = LazyLock::new(|| Version::from_str("0.10.2").unwrap());
+static VERSION: LazyLock<Version> = LazyLock::new(|| Version::from_str("0.10.3").unwrap());
 
 static BUILD_DATE: &str = env!("BUILD_DATE");
 
@@ -792,7 +792,7 @@ pub(crate) static RELEASE_LABELS: [ReleaseLabel; 5] = [ReleaseLabel::Release, Re
 
 #[test]
 fn test_version() {
-  assert_eq!(*VERSION, Version::new(0, 10, 2, None));
+  assert_eq!(*VERSION, Version::new(0, 10, 3, None));
 }
 
 #[test]
