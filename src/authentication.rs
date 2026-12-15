@@ -40,10 +40,10 @@ pub(crate) enum AuthenticationMethod {
   SingleSignOn,
 }
 
-impl TryFrom<&str> for AuthenticationMethod {
-  type Error = DshCliError;
+impl FromStr for AuthenticationMethod {
+  type Err = DshCliError;
 
-  fn try_from(value: &str) -> DshCliResult<Self> {
+  fn from_str(value: &str) -> DshCliResult<Self> {
     match value {
       "robot" => Ok(Self::Robot),
       "sso" | "single-sign-on" => Ok(Self::SingleSignOn),

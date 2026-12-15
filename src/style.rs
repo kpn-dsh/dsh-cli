@@ -2,8 +2,8 @@ use crate::error::DshCliError;
 use crate::{err, DshCliResult};
 use clap::builder::styling::{AnsiColor, Color, Style};
 use serde::{Deserialize, Serialize};
-use std::convert::TryFrom;
 use std::fmt::{Display, Formatter};
+use std::str::FromStr;
 
 #[derive(clap::ValueEnum, Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 pub(crate) enum DshColor {
@@ -45,10 +45,10 @@ impl Display for DshColor {
   }
 }
 
-impl TryFrom<&str> for DshColor {
-  type Error = DshCliError;
+impl FromStr for DshColor {
+  type Err = DshCliError;
 
-  fn try_from(value: &str) -> DshCliResult<Self> {
+  fn from_str(value: &str) -> DshCliResult<Self> {
     match value {
       "normal" => Ok(Self::Normal),
       "black" => Ok(Self::Black),
@@ -95,10 +95,10 @@ impl Display for DshStyle {
   }
 }
 
-impl TryFrom<&str> for DshStyle {
-  type Error = DshCliError;
+impl FromStr for DshStyle {
+  type Err = DshCliError;
 
-  fn try_from(value: &str) -> DshCliResult<Self> {
+  fn from_str(value: &str) -> DshCliResult<Self> {
     match value {
       "normal" => Ok(Self::Normal),
       "bold" => Ok(Self::Bold),

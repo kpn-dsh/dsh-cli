@@ -35,6 +35,7 @@ use std::fmt::{Debug, Display, Formatter};
 use std::io::{stderr, stdin, stdout, Write};
 use std::path::PathBuf;
 use std::process;
+use std::str::FromStr;
 use std::time::Instant;
 use termimad::crossterm::tty::IsTty;
 use terminal_size::{terminal_size, Height, Width};
@@ -51,10 +52,10 @@ pub(crate) enum BrowserMethod {
   Open,
 }
 
-impl TryFrom<&str> for BrowserMethod {
-  type Error = DshCliError;
+impl FromStr for BrowserMethod {
+  type Err = DshCliError;
 
-  fn try_from(value: &str) -> DshCliResult<Self> {
+  fn from_str(value: &str) -> DshCliResult<Self> {
     match value {
       "instruct" => Ok(Self::Instruct),
       "open" => Ok(Self::Open),
@@ -326,7 +327,7 @@ impl Context {
     match matches.get_one::<AuthenticationMethod>(AUTHENTICATION_OPTION) {
       Some(authentication_argument) => Ok(authentication_argument.to_owned()),
       None => match environment_variable(ENV_VAR_DSH_CLI_AUTHENTICATION, Some(matches))? {
-        Some(authentication_env_var) => AuthenticationMethod::try_from(authentication_env_var.as_str()),
+        Some(authentication_env_var) => AuthenticationMethod::from_str(authentication_env_var.as_str()),
         None => match &settings.authentication {
           Some(authentication_setting) => Ok(authentication_setting.to_owned()),
           None => {
@@ -352,7 +353,7 @@ impl Context {
     match matches.get_one::<BrowserMethod>(BROWSER_OPTION) {
       Some(browser_argument) => Ok(browser_argument.to_owned()),
       None => match environment_variable(ENV_VAR_DSH_CLI_BROWSER, Some(matches))? {
-        Some(browser_env_var) => BrowserMethod::try_from(browser_env_var.as_str()),
+        Some(browser_env_var) => BrowserMethod::from_str(browser_env_var.as_str()),
         None => match &settings.browser {
           Some(browser_setting) => Ok(browser_setting.to_owned()),
           None => {
@@ -565,7 +566,7 @@ impl Context {
   /// 1. Default to `default_color`
   pub(crate) fn get_color(env_var: &str, matches: &ArgMatches, settings_color: &Option<DshColor>, default_color: DshColor) -> DshCliResult<DshColor> {
     match environment_variable(env_var, Some(matches))? {
-      Some(color_from_env_var) => DshColor::try_from(color_from_env_var.as_str()),
+      Some(color_from_env_var) => DshColor::from_str(color_from_env_var.as_str()),
       None => match settings_color {
         Some(ref color_from_settings) => Ok(color_from_settings.clone()),
         None => Ok(default_color),
@@ -580,7 +581,7 @@ impl Context {
   /// 1. Default to `default_style`
   pub(crate) fn get_style(env_var: &str, matches: &ArgMatches, settings_style: &Option<DshStyle>, default_style: DshStyle) -> DshCliResult<DshStyle> {
     match environment_variable(env_var, Some(matches))? {
-      Some(style_from_env_var) => DshStyle::try_from(style_from_env_var.as_str()),
+      Some(style_from_env_var) => DshStyle::from_str(style_from_env_var.as_str()),
       None => match settings_style {
         Some(ref style_from_settings) => Ok(style_from_settings.clone()),
         None => Ok(default_style),
@@ -641,7 +642,7 @@ impl Context {
     match matches.get_one::<OutputFormat>(OUTPUT_FORMAT_OPTION) {
       Some(output_format_argument) => Ok(Some(output_format_argument.to_owned())),
       None => match environment_variable(ENV_VAR_DSH_CLI_OUTPUT_FORMAT, Some(matches))? {
-        Some(output_format_env_var) => OutputFormat::try_from(output_format_env_var.as_str())
+        Some(output_format_env_var) => OutputFormat::from_str(output_format_env_var.as_str())
           .map_err(error_append!("{} in environment variable: ", ENV_VAR_DSH_CLI_OUTPUT_FORMAT))
           .map(Some),
         None => match settings.output_format.clone() {
@@ -745,7 +746,7 @@ impl Context {
     match matches.get_one::<Verbosity>(VERBOSITY_OPTION) {
       Some(verbosity_argument) => Ok(verbosity_argument.to_owned()),
       None => match environment_variable(ENV_VAR_DSH_CLI_VERBOSITY, Some(matches))? {
-        Some(verbosity_env_var) => Verbosity::try_from(verbosity_env_var.as_str()).map_err(error_append!("error in environment variable {}: ", ENV_VAR_DSH_CLI_VERBOSITY)),
+        Some(verbosity_env_var) => Verbosity::from_str(verbosity_env_var.as_str()).map_err(error_append!("error in environment variable {}: ", ENV_VAR_DSH_CLI_VERBOSITY)),
         None => match settings.verbosity.clone() {
           Some(verbosity_from_settings) => Ok(verbosity_from_settings),
           None => Ok(Verbosity::Medium),
