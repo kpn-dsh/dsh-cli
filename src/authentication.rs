@@ -40,10 +40,10 @@ pub(crate) enum AuthenticationMethod {
   SingleSignOn,
 }
 
-impl TryFrom<&str> for AuthenticationMethod {
-  type Error = DshCliError;
+impl FromStr for AuthenticationMethod {
+  type Err = DshCliError;
 
-  fn try_from(value: &str) -> DshCliResult<Self> {
+  fn from_str(value: &str) -> DshCliResult<Self> {
     match value {
       "robot" => Ok(Self::Robot),
       "sso" | "single-sign-on" => Ok(Self::SingleSignOn),
@@ -102,14 +102,9 @@ pub(crate) async fn get_access_token(platform: DshPlatform) -> DshCliResult<Opti
 fn access_token_from_environment_variable(access_token: String, platform: &DshPlatform) -> DshCliResult<Option<(String, DshJwt)>> {
   let (access_token, jwt) = parse_environment_access_token(access_token)?;
   if !token_issued_for_platform(&jwt, platform) {
-    let issued_for = match platform_from_issuer(&jwt) {
-      Some(token_platform) => format!("platform '{}' ({})", token_platform.name(), token_platform.alias()),
-      None => format!("issuer '{}'", jwt.payload.issuer.as_deref().unwrap_or_default()),
-    };
     return err!(
-      "the access token in environment variable '{}' was issued for platform {}, not for platform '{}'",
+      "access token in environment variable '{}' was not issued for platform '{}'",
       ENV_VAR_DSH_CLI_ACCESS_TOKEN,
-      issued_for,
       platform.name()
     );
   }
@@ -547,7 +542,10 @@ mod tests {
   fn test_access_token_from_environment_variable_unknown_issuer() {
     let access_token = token(r#"{"iss":"https://auth.example.com/auth/realms/other","exp":9999999999}"#);
     let error = access_token_from_environment_variable(access_token, &platform()).unwrap_err().to_string();
-    assert!(error.contains("issuer 'https://auth.example.com/auth/realms/other'"), "{}", error);
+    assert_eq!(
+      error,
+      "access token in environment variable 'DSH_CLI_ACCESS_TOKEN' was not issued for platform 'np-aws-lz-dsh'",
+    );
   }
 
   #[test]
@@ -555,10 +553,9 @@ mod tests {
     let other_platform = DshPlatform::try_from("dev-aws-lz-dsh").unwrap();
     let access_token = token(&issuer_payload(&other_platform, i64::MAX / 2));
     let error = access_token_from_environment_variable(access_token, &platform()).unwrap_err().to_string();
-    assert!(
-      error.contains("issued for platform 'dev-aws-lz-dsh' (devlz), not for platform 'np-aws-lz-dsh'"),
-      "{}",
-      error
+    assert_eq!(
+      error,
+      "access token in environment variable 'DSH_CLI_ACCESS_TOKEN' was not issued for platform 'np-aws-lz-dsh'",
     );
   }
 

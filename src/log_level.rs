@@ -8,10 +8,10 @@ use crate::{err, DshCliResult};
 use clap::ArgMatches;
 use log::{LevelFilter, Record};
 use serde::{Deserialize, Serialize};
-use std::convert::TryFrom;
 use std::fmt::{Display, Formatter};
 use std::io::stdout;
 use std::io::Write;
+use std::str::FromStr;
 use termimad::crossterm::tty::IsTty;
 
 #[derive(clap::ValueEnum, Clone, Debug, Default, Deserialize, PartialEq, PartialOrd, Serialize)]
@@ -45,14 +45,14 @@ pub(crate) fn initialize_logger(matches: &ArgMatches, settings: &Settings) -> Ds
   let log_level_dsh = match matches.get_one::<LogLevel>(LOG_LEVEL_OPTION) {
     Some(log_level_from_argument) => log_level_from_argument.clone(),
     None => match environment_variable(ENV_VAR_DSH_CLI_LOG_LEVEL, Some(matches))? {
-      Some(log_level_from_env_var) => LogLevel::try_from(log_level_from_env_var.as_str())?,
+      Some(log_level_from_env_var) => LogLevel::from_str(log_level_from_env_var.as_str())?,
       None => settings.log_level.clone().unwrap_or_default(),
     },
   };
   let log_level_dsh_api = match matches.get_one::<LogLevel>(LOG_LEVEL_API_OPTION) {
     Some(log_level_api_from_argument) => log_level_api_from_argument.clone(),
     None => match environment_variable(ENV_VAR_DSH_CLI_LOG_LEVEL_API, Some(matches))? {
-      Some(log_level_api_from_env_var) => LogLevel::try_from(log_level_api_from_env_var.as_str())?,
+      Some(log_level_api_from_env_var) => LogLevel::from_str(log_level_api_from_env_var.as_str())?,
       None => settings.log_level_api.clone().unwrap_or_default(),
     },
   };
@@ -97,10 +97,10 @@ fn level_module(record: &Record) -> String {
   )
 }
 
-impl TryFrom<&str> for LogLevel {
-  type Error = DshCliError;
+impl FromStr for LogLevel {
+  type Err = DshCliError;
 
-  fn try_from(value: &str) -> DshCliResult<Self> {
+  fn from_str(value: &str) -> DshCliResult<Self> {
     match value {
       "off" => Ok(Self::Off),
       "error" => Ok(Self::Error),

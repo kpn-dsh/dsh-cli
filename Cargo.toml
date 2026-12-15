@@ -10,7 +10,7 @@ license = "Apache-2.0"
 readme = "docs/README_CRATES_IO.md"
 repository = "https://github.com/kpn-dsh/dsh-cli"
 rust-version = "1.87"
-version = "0.10.2"
+version = "0.10.3"
 
 [lints.clippy]
 manual_range_contains = "allow"
@@ -67,7 +67,7 @@ rock_api = { version = "0.1.0", features = ["log", "rcgen"], registry = "artifac
 #rock_api = { version = "0.1.0", path = "../../kpn/rock-api-rs", features = ["log", "rcgen"] }
 
 [dev-dependencies]
-rdkafka = { version = "0.39", features = ["ssl-vendored"] }
+#rdkafka = { version = "0.39", features = ["ssl-vendored"] }
 
 [build-dependencies]
 chrono = "0.4"

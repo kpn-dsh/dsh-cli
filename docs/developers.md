@@ -48,7 +48,7 @@ client and data types for the DSH resource management API. This library is publi
 
 ```toml
 [dependencies]
-dsh_api = { version = "0.10.0", features = ["generic", "manage", "robot"] }
+dsh_api = { version = "0.11.1", features = ["generic", "manage", "robot"] }
 ```
 
 The `generic`, `manage` and `robot` features must be enabled.

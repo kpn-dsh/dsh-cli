@@ -2,6 +2,7 @@ use crate::error::DshCliError;
 use crate::{err, DshCliResult};
 use serde::{Deserialize, Serialize};
 use std::fmt::{Display, Formatter};
+use std::str::FromStr;
 
 #[derive(clap::ValueEnum, Clone, Debug, Default, Deserialize, PartialEq, PartialOrd, Serialize)]
 pub(crate) enum Verbosity {
@@ -20,10 +21,10 @@ pub(crate) enum Verbosity {
   High = 4,
 }
 
-impl TryFrom<&str> for Verbosity {
-  type Error = DshCliError;
+impl FromStr for Verbosity {
+  type Err = DshCliError;
 
-  fn try_from(value: &str) -> DshCliResult<Self> {
+  fn from_str(value: &str) -> DshCliResult<Self> {
     match value {
       "off" => Ok(Self::Off),
       "low" => Ok(Self::Low),

@@ -40,15 +40,15 @@ where
   pub(crate) fn print_non_serializable<V: SubjectFormatter<L>>(&self, value: &V, default_output_format: Option<OutputFormat>) -> DshCliResult<()> {
     match self.context.output_format(default_output_format) {
       OutputFormat::Csv => self.print_csv(value),
-      OutputFormat::Json => err!("serialization to json is not supported for this type"),
-      OutputFormat::JsonCompact => err!("serialization to compact json is not supported for this type"),
+      OutputFormat::Json => err!("json output format is not supported for this type"),
+      OutputFormat::JsonCompact => err!("compact json output format is not supported for this type"),
       OutputFormat::Plain => err!("plain unit print not yet implemented"),
       OutputFormat::Quiet => Ok(()),
       OutputFormat::Table => self.print_table(value),
       OutputFormat::TableNoBorder => self.print_table_no_borders(value),
-      OutputFormat::Toml => err!("serialization to toml is not supported for this type"),
-      OutputFormat::TomlCompact => err!("serialization to compact toml is not supported for this type"),
-      OutputFormat::Yaml => err!("serialization to yaml is not supported for this type"),
+      OutputFormat::Toml => err!("toml output format is not supported for this type"),
+      OutputFormat::TomlCompact => err!("compact toml output format is not supported for this type"),
+      OutputFormat::Yaml => err!("yaml output format is not supported for this type"),
     }
   }
 

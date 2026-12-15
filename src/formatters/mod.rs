@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fmt::{Display, Formatter};
 use std::hash::Hash;
+use std::str::FromStr;
 
 pub(crate) mod ids_formatter;
 pub(crate) mod list_formatter;
@@ -266,10 +267,10 @@ impl Display for OutputFormat {
   }
 }
 
-impl TryFrom<&str> for OutputFormat {
-  type Error = DshCliError;
+impl FromStr for OutputFormat {
+  type Err = DshCliError;
 
-  fn try_from(value: &str) -> DshCliResult<Self> {
+  fn from_str(value: &str) -> DshCliResult<Self> {
     match value {
       "csv" => Ok(Self::Csv),
       "json" => Ok(Self::Json),
